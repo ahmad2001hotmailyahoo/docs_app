@@ -2,7 +2,8 @@
 
 A small Google Docs-inspired app built for the Ajaia Full Stack Product Engineer assessment.
 
-**Live demo:** [add URL]
+**Live demo:** [[Link](https://docs-app-7c2m.onrender.com/?tab=owned)]
+> Hosted on Render's free tier. The first load may take about a minute while the service wakes up.
 **Walkthrough video:** [add URL]
 
 ## Features
@@ -23,7 +24,7 @@ Ruby on Rails, PostgreSQL, TipTap editor (Stimulus + esbuild), Tailwind CSS, RSp
 **Requirements:** Ruby 3.x, Node 18+, Yarn, PostgreSQL
 
 ```bash
-git clone [repo-url] docs_app
+git clone https://github.com/ahmad2001hotmailyahoo/docs_app
 cd docs_app
 bundle install
 yarn install
