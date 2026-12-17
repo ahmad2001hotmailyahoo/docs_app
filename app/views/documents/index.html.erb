@@ -1,0 +1,30 @@
+<div class="max-w-3xl mx-auto mt-10">
+  <div class="flex justify-between items-center mb-6">
+    <h1 class="text-2xl font-bold">My documents</h1>
+    <div class="flex items-center gap-4">
+      <span class="text-sm text-gray-600"><%= current_user.name %></span>
+      <%= button_to "Sign out", session_path, method: :delete, class: "text-sm underline" %>
+      <%= button_to "New document", documents_path, method: :post,
+            class: "px-4 py-2 bg-blue-600 text-white rounded" %>
+    </div>
+  </div>
+
+  <h2 class="font-semibold mb-2">Owned by me</h2>
+  <ul class="mb-8 divide-y bg-white rounded shadow">
+    <% @owned.each do |doc| %>
+      <li class="p-3"><%= link_to doc.title, doc, class: "text-blue-700" %>
+        <span class="text-xs text-gray-500">updated <%= time_ago_in_words(doc.updated_at) %> ago</span></li>
+    <% end %>
+    <% if @owned.empty? %><li class="p-3 text-gray-500">No documents yet.</li><% end %>
+  </ul>
+
+  <h2 class="font-semibold mb-2">Shared with me</h2>
+  <ul class="divide-y bg-white rounded shadow">
+    <% @shared.each do |doc| %>
+      <li class="p-3"><%= link_to doc.title, doc, class: "text-blue-700" %>
+        <span class="text-xs text-gray-500">by <%= doc.owner.name %> &middot;
+          <%= doc.document_shares.find { |s| s.user_id == current_user.id }&.permission %></span></li>
+    <% end %>
+    <% if @shared.empty? %><li class="p-3 text-gray-500">Nothing shared with you.</li><% end %>
+  </ul>
+</div>
