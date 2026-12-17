@@ -267,6 +267,7 @@ GEM
       prism (>= 1.6.0)
       rbs (>= 4.0.0)
       tsort
+    redcarpet (3.6.1)
     regexp_parser (2.13.4)
     reline (0.8.0)
       io-console (~> 0.9)
@@ -387,6 +388,7 @@ DEPENDENCIES
   propshaft
   puma (>= 5.0)
   rails (~> 8.0.1)
+  redcarpet (~> 3.6)
   rubocop-rails-omakase
   selenium-webdriver
   solid_cable

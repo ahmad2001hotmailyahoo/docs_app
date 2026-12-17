@@ -10,16 +10,17 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.0].define(version: 2026_12_17_071001) do
+ActiveRecord::Schema[8.0].define(version: 2026_12_17_075035) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
   create_table "document_shares", force: :cascade do |t|
     t.bigint "document_id", null: false
     t.bigint "user_id", null: false
-    t.string "permission"
+    t.string "permission", default: "edit", null: false
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.index ["document_id", "user_id"], name: "index_document_shares_on_document_id_and_user_id", unique: true
     t.index ["document_id"], name: "index_document_shares_on_document_id"
     t.index ["user_id"], name: "index_document_shares_on_user_id"
   end

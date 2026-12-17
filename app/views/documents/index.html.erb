@@ -9,6 +9,19 @@
     </div>
   </div>
 
+  <% if notice %><p class="mb-3 text-green-700 text-sm"><%= notice %></p><% end %>
+    <% if alert %><p class="mb-3 text-red-600 text-sm"><%= alert %></p><% end %>
+
+    <%= form_with url: import_documents_path, multipart: true,
+        class: "mb-8 p-4 bg-white rounded shadow flex items-center gap-3" do %>
+    <div class="flex-1">
+        <p class="font-semibold text-sm">Import a file as a new document</p>
+        <p class="text-xs text-gray-500">Supported: .txt and .md (max 1 MB)</p>
+    </div>
+    <%= file_field_tag :file, accept: ".txt,.md", required: true, class: "text-sm" %>
+    <%= submit_tag "Import", class: "px-4 py-2 bg-blue-600 text-white rounded" %>
+    <% end %>
+
   <h2 class="font-semibold mb-2">Owned by me</h2>
   <ul class="mb-8 divide-y bg-white rounded shadow">
     <% @owned.each do |doc| %>

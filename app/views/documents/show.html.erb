@@ -1,6 +1,89 @@
-<div class="max-w-3xl mx-auto mt-10">
-  <%= link_to "← Back", root_path, class: "text-sm underline" %>
-  <h1 class="text-2xl font-bold mt-4"><%= @document.title %></h1>
-  <p class="text-sm text-gray-500">Your access: <%= @access %></p>
-  <div class="mt-4"><%= sanitize @document.content %></div>
+<% editable = %i[owner edit].include?(@access) %>
+
+<div class="max-w-3xl mx-auto mt-10 mb-16"
+     data-controller="editor"
+     data-editor-url-value="<%= document_path(@document) %>"
+     data-editor-content-value="<%= @document.content %>"
+     data-editor-editable-value="<%= editable %>">
+
+  <%# Top bar %>
+  <div class="flex justify-between items-center mb-4">
+    <%= link_to "← Back", root_path, class: "text-sm underline" %>
+    <div class="flex items-center gap-4">
+      <span class="text-sm text-gray-500">
+        <%= @access == :owner ? "Owner" : "Shared (#{@access})" %> ·
+        <span data-editor-target="status"><%= editable ? "Saved" : "Read only" %></span>
+      </span>
+      <% if @access == :owner %>
+        <button type="button" onclick="document.getElementById('share-dialog').showModal()"
+                class="px-4 py-1.5 bg-blue-600 text-white rounded text-sm">Share</button>
+      <% end %>
+    </div>
+  </div>
+
+  <%# Flash messages (hidden while the share popup is open, since it shows them itself) %>
+  <% unless @access == :owner && (notice || alert) %>
+    <% if notice %><p class="mb-3 text-green-700 text-sm"><%= notice %></p><% end %>
+    <% if alert %><p class="mb-3 text-red-600 text-sm"><%= alert %></p><% end %>
+  <% end %>
+
+  <%# Title %>
+  <input type="text" value="<%= @document.title %>" maxlength="200"
+         data-editor-target="title" data-action="input->editor#scheduleSave"
+         <%= "disabled" unless editable %>
+         class="w-full text-3xl font-bold mb-4 border-b focus:outline-none bg-transparent">
+
+  <%# Toolbar (only for users who can edit) %>
+  <% if editable %>
+    <div class="flex gap-2 mb-2 text-sm">
+      <% { "B" => "bold", "I" => "italic", "U" => "underline", "H1" => "h1", "H2" => "h2",
+           "• List" => "bullet", "1. List" => "ordered" }.each do |label, cmd| %>
+        <button type="button" data-action="editor#command" data-command="<%= cmd %>"
+                class="px-3 py-1 border rounded bg-white hover:bg-gray-100"><%= label %></button>
+      <% end %>
+    </div>
+  <% end %>
+
+  <%# Editor %>
+  <div data-editor-target="editor" class="bg-white p-6 rounded shadow min-h-[400px]"></div>
+
+  <%# Share popup (owner only) %>
+  <% if @access == :owner %>
+    <dialog id="share-dialog" class="m-auto w-full max-w-lg rounded shadow-lg p-6 backdrop:bg-black/40">
+      <div class="flex justify-between items-center mb-3">
+        <h2 class="font-semibold">Share this document</h2>
+        <button type="button" onclick="this.closest('dialog').close()"
+                class="text-gray-500 text-xl leading-none">&times;</button>
+      </div>
+
+      <% if notice %><p class="mb-3 text-green-700 text-sm"><%= notice %></p><% end %>
+      <% if alert %><p class="mb-3 text-red-600 text-sm"><%= alert %></p><% end %>
+
+      <%= form_with url: document_shares_path(@document), class: "flex gap-2 mb-4" do %>
+        <%= email_field_tag :email, nil, placeholder: "user@example.com", required: true,
+              class: "flex-1 border rounded px-3 py-2" %>
+        <%= select_tag :permission, options_for_select([["Can edit", "edit"], ["Can view", "view"]]),
+              class: "border rounded px-2" %>
+        <%= submit_tag "Share", class: "px-4 py-2 bg-blue-600 text-white rounded" %>
+      <% end %>
+
+      <ul class="divide-y text-sm">
+        <% @document.document_shares.includes(:user).each do |share| %>
+          <li class="py-2 flex justify-between items-center">
+            <span><%= share.user.name %> (<%= share.user.email %>) &middot; <%= share.permission %></span>
+            <%= button_to "Remove", document_share_path(@document, share), method: :delete,
+                  class: "text-red-600 underline" %>
+          </li>
+        <% end %>
+        <% if @document.document_shares.empty? %>
+          <li class="py-2 text-gray-500">Not shared with anyone yet.</li>
+        <% end %>
+      </ul>
+    </dialog>
+
+    <%# Reopen the popup after sharing or removing someone %>
+    <% if notice || alert %>
+      <script>document.getElementById("share-dialog").showModal()</script>
+    <% end %>
+  <% end %>
 </div>

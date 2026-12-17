@@ -3,6 +3,7 @@ Rails.application.routes.draw do
 
   resource :session, only: %i[new create destroy]
   resources :documents, only: %i[index show create update] do
+    collection { post :import }
     resources :shares, only: %i[create destroy]
   end
 
