@@ -1,12 +1,54 @@
-<div class="max-w-md mx-auto mt-24 p-6 bg-white rounded shadow">
-  <h1 class="text-2xl font-bold mb-2">DocsApp</h1>
-  <p class="text-sm text-gray-500 mb-6">Demo login: pick a seeded user (not production auth).</p>
+<% content_for :title, "Sign in · DocsApp" %>
 
-  <% if alert %><p class="text-red-600 mb-4"><%= alert %></p><% end %>
+<div class="grid min-h-screen lg:grid-cols-[1.1fr_1fr]">
+  <%# Brand panel %>
+  <section class="relative hidden overflow-hidden bg-brand p-14 text-white lg:flex lg:flex-col lg:justify-between">
+    <div class="flex items-center gap-2 font-semibold">
+      <span class="grid h-7 w-7 place-items-center rounded-md bg-white font-serif text-base text-brand">D</span>
+      DocsApp
+    </div>
 
-  <% @users.each do |user| %>
-    <%= button_to "Continue as #{user.name}", session_path(user_id: user.id),
-          method: :post,
-          class: "w-full mb-2 px-4 py-2 bg-blue-600 text-white rounded hover:bg-blue-700" %>
-  <% end %>
+    <div class="max-w-md">
+      <h1 class="font-serif text-4xl leading-tight">Documents your team can write in and share.</h1>
+      <p class="mt-4 text-teal-50/90">Create a document, share it by email, and choose whether people can edit or only read.</p>
+    </div>
+
+    <%# Decorative sheet %>
+    <div aria-hidden="true" class="pointer-events-none absolute -right-10 bottom-10 w-72 rotate-[6deg] rounded-sm bg-white p-6 shadow-2xl">
+      <div class="h-3 w-2/3 rounded bg-slate-300"></div>
+      <div class="mt-5 space-y-2.5">
+        <div class="h-2 rounded bg-slate-200"></div>
+        <div class="h-2 w-11/12 rounded bg-slate-200"></div>
+        <div class="h-2 w-4/5 rounded bg-slate-200"></div>
+        <div class="h-2 w-9/12 rounded bg-slate-200"></div>
+      </div>
+      <div class="mt-6 flex -space-x-2">
+        <span class="h-6 w-6 rounded-full border-2 border-white bg-teal-700"></span>
+        <span class="h-6 w-6 rounded-full border-2 border-white bg-indigo-600"></span>
+      </div>
+    </div>
+  </section>
+
+  <%# Sign in %>
+  <section class="flex items-center justify-center bg-paper px-6 py-16">
+    <div class="w-full max-w-sm">
+      <h2 class="font-serif text-3xl">Sign in</h2>
+      <p class="mt-2 text-sm text-muted">Demo accounts only. Choose one to try sharing between two people. This is not production authentication.</p>
+
+      <% if alert %><p role="alert" class="mt-4 text-sm text-red-700"><%= alert %></p><% end %>
+
+      <div class="mt-6 space-y-2">
+        <% @users.each do |user| %>
+          <%= button_to session_path, params: { user_id: user.id }, method: :post, form_class: "block",
+                class: "flex w-full items-center gap-3 rounded-lg border border-line px-4 py-3 text-left transition hover:border-brand hover:bg-brand-soft/50 focus-visible:outline-2 focus-visible:outline-brand" do %>
+            <%= avatar(user, size: "h-9 w-9 text-sm") %>
+            <span>
+              <span class="block font-medium"><%= user.name %></span>
+              <span class="block text-sm text-muted"><%= user.email %></span>
+            </span>
+          <% end %>
+        <% end %>
+      </div>
+    </div>
+  </section>
 </div>

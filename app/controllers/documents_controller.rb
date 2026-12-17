@@ -2,9 +2,23 @@ class DocumentsController < ApplicationController
   before_action :set_document, only: %i[show update]
 
   def index
-    @owned  = current_user.documents.order(updated_at: :desc)
-    @shared = current_user.shared_documents.includes(:owner).order(updated_at: :desc)
-  end
+		owned  = current_user.documents.includes(:owner)
+		shared = current_user.shared_documents.includes(:owner, :document_shares)
+
+		@counts = { owned: owned.size, shared: shared.size }
+		@counts[:all] = @counts[:owned] + @counts[:shared]
+		@tab = %w[all owned shared].include?(params[:tab]) ? params[:tab] : "all"
+
+		rows = []
+		rows += owned.map { |doc| [doc, :owner] } unless @tab == "shared"
+		unless @tab == "owned"
+			rows += shared.map do |doc|
+				[doc, doc.document_shares.find { |share| share.user_id == current_user.id }.permission]
+			end
+		end
+
+		@rows = rows.sort_by { |doc, _role| doc.updated_at }.reverse
+	end
 
   def show
   end
@@ -15,7 +29,9 @@ class DocumentsController < ApplicationController
   end
 
   def update
-    return head :forbidden unless %i[owner edit].include?(@access)
+    unless %i[owner edit].include?(@access)
+			return render json: { errors: ["You have view-only access to this document."] }, status: :forbidden
+		end
 
     if @document.update(document_params)
       render json: { updated_at: @document.updated_at }

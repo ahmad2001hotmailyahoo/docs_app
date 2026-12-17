@@ -1,0 +1,9 @@
+<%= link_to document_path(doc),
+      class: "grid grid-cols-[1fr_auto] items-center gap-4 px-5 py-3.5 outline-none transition hover:bg-canvas/70 focus-visible:bg-canvas/70 sm:grid-cols-[1fr_11rem_6.5rem_7rem]" do %>
+  <span class="truncate font-medium"><%= doc.title %></span>
+  <span class="hidden items-center gap-2 text-sm text-muted sm:flex">
+    <%= avatar(doc.owner, size: "h-6 w-6 text-[10px]") %><%= doc.owner.name %>
+  </span>
+  <span class="hidden sm:block"><%= role_badge(role) %></span>
+  <span class="text-right text-sm text-muted"><%= time_ago_in_words(doc.updated_at) %> ago</span>
+<% end %>

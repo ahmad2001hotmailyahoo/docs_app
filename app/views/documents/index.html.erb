@@ -1,43 +1,52 @@
-<div class="max-w-3xl mx-auto mt-10">
-  <div class="flex justify-between items-center mb-6">
-    <h1 class="text-2xl font-bold">My documents</h1>
-    <div class="flex items-center gap-4">
-      <span class="text-sm text-gray-600"><%= current_user.name %></span>
-      <%= button_to "Sign out", session_path, method: :delete, class: "text-sm underline" %>
+<% content_for :title, "Documents · DocsApp" %>
+
+<% tabs = [["all", "All"], ["owned", "Owned by me"], ["shared", "Shared with me"]] %>
+<% empty_messages = {
+     "all"    => "You don't have any documents yet. Choose New document to start writing, or import a file.",
+     "owned"  => "You haven't created a document yet. Choose New document to start writing.",
+     "shared" => "Nothing has been shared with you yet. When someone shares a document, it appears here."
+   } %>
+
+<div class="mx-auto max-w-5xl px-5 py-10">
+  <div class="flex flex-wrap items-end justify-between gap-4">
+    <div>
+      <h1 class="font-serif text-3xl">Documents</h1>
+      <p class="mt-1 text-sm text-muted">Import accepts .txt and .md files up to 1 MB.</p>
+    </div>
+
+    <div class="flex items-center gap-2">
+      <%= form_with url: import_documents_path, multipart: true, class: "contents" do %>
+        <label class="inline-flex cursor-pointer items-center rounded-lg border border-line bg-paper px-4 py-2 text-sm font-medium transition hover:border-brand focus-within:outline-2 focus-within:outline-brand">
+          Import file
+          <%= file_field_tag :file, accept: ".txt,.md", class: "sr-only", onchange: "this.form.requestSubmit()" %>
+        </label>
+      <% end %>
+
       <%= button_to "New document", documents_path, method: :post,
-            class: "px-4 py-2 bg-blue-600 text-white rounded" %>
+            class: "rounded-lg bg-brand px-4 py-2 text-sm font-medium text-white transition hover:bg-brand-dark focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand" %>
     </div>
   </div>
 
-  <% if notice %><p class="mb-3 text-green-700 text-sm"><%= notice %></p><% end %>
-    <% if alert %><p class="mb-3 text-red-600 text-sm"><%= alert %></p><% end %>
+  <%# Tabs %>
+  <nav class="mt-8 flex gap-6 border-b border-line" aria-label="Document filter">
+    <% tabs.each do |key, label| %>
+      <% active = @tab == key %>
+      <%= link_to root_path(tab: key), "aria-current": (active ? "page" : nil),
+            class: "-mb-px border-b-2 pb-3 text-sm transition #{active ? 'border-brand font-semibold text-ink' : 'border-transparent text-muted hover:text-ink'}" do %>
+        <%= label %>
+        <span class="ml-1 rounded-full px-2 py-0.5 text-xs <%= active ? 'bg-brand-soft text-brand-dark' : 'bg-slate-100 text-muted' %>"><%= @counts[key.to_sym] %></span>
+      <% end %>
+    <% end %>
+  </nav>
 
-    <%= form_with url: import_documents_path, multipart: true,
-        class: "mb-8 p-4 bg-white rounded shadow flex items-center gap-3" do %>
-    <div class="flex-1">
-        <p class="font-semibold text-sm">Import a file as a new document</p>
-        <p class="text-xs text-gray-500">Supported: .txt and .md (max 1 MB)</p>
-    </div>
-    <%= file_field_tag :file, accept: ".txt,.md", required: true, class: "text-sm" %>
-    <%= submit_tag "Import", class: "px-4 py-2 bg-blue-600 text-white rounded" %>
+  <%# List %>
+  <div class="mt-4 divide-y divide-line overflow-hidden rounded-xl border border-line bg-paper">
+    <% @rows.each do |doc, role| %>
+      <%= render "documents/row", doc: doc, role: role %>
     <% end %>
 
-  <h2 class="font-semibold mb-2">Owned by me</h2>
-  <ul class="mb-8 divide-y bg-white rounded shadow">
-    <% @owned.each do |doc| %>
-      <li class="p-3"><%= link_to doc.title, doc, class: "text-blue-700" %>
-        <span class="text-xs text-gray-500">updated <%= time_ago_in_words(doc.updated_at) %> ago</span></li>
+    <% if @rows.empty? %>
+      <p class="px-5 py-10 text-center text-sm text-muted"><%= empty_messages[@tab] %></p>
     <% end %>
-    <% if @owned.empty? %><li class="p-3 text-gray-500">No documents yet.</li><% end %>
-  </ul>
-
-  <h2 class="font-semibold mb-2">Shared with me</h2>
-  <ul class="divide-y bg-white rounded shadow">
-    <% @shared.each do |doc| %>
-      <li class="p-3"><%= link_to doc.title, doc, class: "text-blue-700" %>
-        <span class="text-xs text-gray-500">by <%= doc.owner.name %> &middot;
-          <%= doc.document_shares.find { |s| s.user_id == current_user.id }&.permission %></span></li>
-    <% end %>
-    <% if @shared.empty? %><li class="p-3 text-gray-500">Nothing shared with you.</li><% end %>
-  </ul>
+  </div>
 </div>

@@ -1,0 +1,12 @@
+<% content_for :title, "No access · DocsApp" %>
+
+<div class="mx-auto max-w-lg px-5 py-24 text-center">
+  <h1 class="font-serif text-3xl">You can't open this document</h1>
+  <p class="mt-3 text-muted">
+    It may have been deleted, or it hasn't been shared with
+    <% if current_user %><strong class="text-ink"><%= current_user.email %></strong><% else %>you<% end %>.
+    Ask the owner to share it with you.
+  </p>
+  <%= link_to "Back to documents", root_path,
+        class: "mt-6 inline-block rounded-lg bg-brand px-4 py-2 text-sm font-medium text-white hover:bg-brand-dark" %>
+</div>

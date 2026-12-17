@@ -13,6 +13,7 @@ export default class extends Controller {
       content: this.contentValue,
       editable: this.editableValue,
       onUpdate: () => this.scheduleSave(),
+      onTransaction: () => this.refreshToolbar(),
     })
   }
 
@@ -39,6 +40,23 @@ export default class extends Controller {
     clearTimeout(this.timer)
     this.timer = setTimeout(() => this.save(), 1000)
   }
+
+  refreshToolbar() {
+    if (!this.editor) return
+    const checks = {
+        bold: () => this.editor.isActive("bold"),
+        italic: () => this.editor.isActive("italic"),
+        underline: () => this.editor.isActive("underline"),
+        h1: () => this.editor.isActive("heading", { level: 1 }),
+        h2: () => this.editor.isActive("heading", { level: 2 }),
+        bullet: () => this.editor.isActive("bulletList"),
+        ordered: () => this.editor.isActive("orderedList"),
+    }
+    this.element.querySelectorAll("[data-command]").forEach((button) => {
+        const check = checks[button.dataset.command]
+        button.dataset.active = check ? check() : false
+    })
+    }
 
   async save() {
     this.setStatus("Saving…")

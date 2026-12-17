@@ -23,6 +23,6 @@ class SharesController < ApplicationController
   # Only the owner can manage sharing; everyone else gets a 404
   def set_document
     @document = current_user.documents.find_by(id: params[:document_id])
-    head :not_found unless @document
+    render_no_access unless @document
   end
 end

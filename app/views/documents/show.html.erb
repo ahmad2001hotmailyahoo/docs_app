@@ -1,87 +1,128 @@
+<% content_for :title, "#{@document.title} · DocsApp" %>
+<% @hide_flash = true if @access == :owner %>
 <% editable = %i[owner edit].include?(@access) %>
+<% tool = "grid h-8 min-w-8 place-items-center rounded-md px-2 text-sm text-ink transition hover:bg-canvas focus-visible:outline-2 focus-visible:outline-brand data-[active=true]:bg-brand-soft data-[active=true]:text-brand-dark" %>
 
-<div class="max-w-3xl mx-auto mt-10 mb-16"
-     data-controller="editor"
+<div data-controller="editor"
      data-editor-url-value="<%= document_path(@document) %>"
      data-editor-content-value="<%= @document.content %>"
      data-editor-editable-value="<%= editable %>">
 
-  <%# Top bar %>
-  <div class="flex justify-between items-center mb-4">
-    <%= link_to "← Back", root_path, class: "text-sm underline" %>
-    <div class="flex items-center gap-4">
-      <span class="text-sm text-gray-500">
-        <%= @access == :owner ? "Owner" : "Shared (#{@access})" %> ·
-        <span data-editor-target="status"><%= editable ? "Saved" : "Read only" %></span>
-      </span>
+  <%# Sticky bar: title, status, sharing, formatting %>
+  <div class="sticky top-0 z-10 border-b border-line bg-paper/95 backdrop-blur">
+    <div class="mx-auto flex max-w-5xl items-center gap-3 px-5 py-2.5">
+      <%= link_to root_path, class: "shrink-0 text-sm text-muted hover:text-ink", "aria-label": "Back to documents" do %>
+        &larr; <span class="hidden sm:inline">Documents</span>
+      <% end %>
+
+      <input type="text" value="<%= @document.title %>" maxlength="200" aria-label="Document title"
+             data-editor-target="title" data-action="input->editor#scheduleSave"
+             <%= "disabled" unless editable %>
+             class="min-w-0 flex-1 rounded-md border border-transparent bg-transparent px-2 py-1 text-lg font-semibold hover:border-line focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/20 disabled:hover:border-transparent">
+
+      <span class="hidden shrink-0 text-sm text-muted sm:inline" data-editor-target="status" role="status"><%= editable ? "Saved" : "Read only" %></span>
+
       <% if @access == :owner %>
+        <div class="flex shrink-0 -space-x-2">
+          <% @document.document_shares.includes(:user).first(3).each do |share| %>
+            <span class="rounded-full ring-2 ring-paper"><%= avatar(share.user, size: "h-8 w-8 text-xs") %></span>
+          <% end %>
+        </div>
         <button type="button" onclick="document.getElementById('share-dialog').showModal()"
-                class="px-4 py-1.5 bg-blue-600 text-white rounded text-sm">Share</button>
+                class="shrink-0 rounded-lg bg-brand px-4 py-1.5 text-sm font-medium text-white transition hover:bg-brand-dark focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand">Share</button>
+      <% else %>
+        <span class="shrink-0"><%= role_badge(@access) %></span>
       <% end %>
     </div>
+
+    <% if editable %>
+      <div class="mx-auto flex max-w-5xl items-center gap-1 px-5 pb-2" role="toolbar" aria-label="Formatting">
+        <button type="button" class="<%= tool %> font-bold" data-action="editor#command" data-command="bold" aria-label="Bold">B</button>
+        <button type="button" class="<%= tool %> italic font-serif" data-action="editor#command" data-command="italic" aria-label="Italic">I</button>
+        <button type="button" class="<%= tool %> underline" data-action="editor#command" data-command="underline" aria-label="Underline">U</button>
+
+        <span class="mx-1 h-5 w-px bg-line"></span>
+
+        <button type="button" class="<%= tool %> font-semibold" data-action="editor#command" data-command="h1" aria-label="Heading 1">H1</button>
+        <button type="button" class="<%= tool %> font-semibold" data-action="editor#command" data-command="h2" aria-label="Heading 2">H2</button>
+
+        <span class="mx-1 h-5 w-px bg-line"></span>
+
+        <button type="button" class="<%= tool %>" data-action="editor#command" data-command="bullet" aria-label="Bulleted list">
+          <svg viewBox="0 0 20 20" class="h-4 w-4" fill="currentColor" aria-hidden="true">
+            <circle cx="3.5" cy="5" r="1.5"/><circle cx="3.5" cy="10" r="1.5"/><circle cx="3.5" cy="15" r="1.5"/>
+            <rect x="8" y="4" width="9" height="2" rx="1"/><rect x="8" y="9" width="9" height="2" rx="1"/><rect x="8" y="14" width="9" height="2" rx="1"/>
+          </svg>
+        </button>
+        <button type="button" class="<%= tool %>" data-action="editor#command" data-command="ordered" aria-label="Numbered list">
+          <svg viewBox="0 0 20 20" class="h-4 w-4" fill="currentColor" aria-hidden="true">
+            <text x="0.5" y="7" font-size="6" font-family="sans-serif">1</text>
+            <text x="0.5" y="12" font-size="6" font-family="sans-serif">2</text>
+            <text x="0.5" y="17" font-size="6" font-family="sans-serif">3</text>
+            <rect x="8" y="4" width="9" height="2" rx="1"/><rect x="8" y="9" width="9" height="2" rx="1"/><rect x="8" y="14" width="9" height="2" rx="1"/>
+          </svg>
+        </button>
+      </div>
+    <% end %>
   </div>
 
-  <%# Flash messages (hidden while the share popup is open, since it shows them itself) %>
-  <% unless @access == :owner && (notice || alert) %>
-    <% if notice %><p class="mb-3 text-green-700 text-sm"><%= notice %></p><% end %>
-    <% if alert %><p class="mb-3 text-red-600 text-sm"><%= alert %></p><% end %>
-  <% end %>
+  <%# The sheet %>
+  <div class="px-4 py-8">
+    <% unless editable %>
+      <p class="mx-auto mb-4 max-w-[816px] rounded-lg bg-slate-100 px-4 py-2.5 text-sm text-slate-700">
+        You have view-only access to this document. Ask <%= @document.owner.name %> for edit access.
+      </p>
+    <% end %>
 
-  <%# Title %>
-  <input type="text" value="<%= @document.title %>" maxlength="200"
-         data-editor-target="title" data-action="input->editor#scheduleSave"
-         <%= "disabled" unless editable %>
-         class="w-full text-3xl font-bold mb-4 border-b focus:outline-none bg-transparent">
+    <div data-editor-target="editor"
+         class="mx-auto w-full max-w-[816px] rounded-sm border border-line bg-paper px-6 py-12 shadow-[0_1px_3px_rgba(22,33,43,0.08),0_12px_32px_rgba(22,33,43,0.06)] sm:px-16"></div>
+  </div>
 
-  <%# Toolbar (only for users who can edit) %>
-  <% if editable %>
-    <div class="flex gap-2 mb-2 text-sm">
-      <% { "B" => "bold", "I" => "italic", "U" => "underline", "H1" => "h1", "H2" => "h2",
-           "• List" => "bullet", "1. List" => "ordered" }.each do |label, cmd| %>
-        <button type="button" data-action="editor#command" data-command="<%= cmd %>"
-                class="px-3 py-1 border rounded bg-white hover:bg-gray-100"><%= label %></button>
-      <% end %>
-    </div>
-  <% end %>
-
-  <%# Editor %>
-  <div data-editor-target="editor" class="bg-white p-6 rounded shadow min-h-[400px]"></div>
-
-  <%# Share popup (owner only) %>
+  <%# Share dialog (owner only) %>
   <% if @access == :owner %>
-    <dialog id="share-dialog" class="m-auto w-full max-w-lg rounded shadow-lg p-6 backdrop:bg-black/40">
-      <div class="flex justify-between items-center mb-3">
-        <h2 class="font-semibold">Share this document</h2>
-        <button type="button" onclick="this.closest('dialog').close()"
-                class="text-gray-500 text-xl leading-none">&times;</button>
-      </div>
+    <dialog id="share-dialog" class="m-auto w-full max-w-lg rounded-xl p-0 shadow-2xl backdrop:bg-ink/40">
+      <div class="p-6">
+        <div class="flex items-center justify-between">
+          <h2 class="font-serif text-2xl">Share “<%= @document.title.truncate(30) %>”</h2>
+          <button type="button" onclick="this.closest('dialog').close()" aria-label="Close"
+                  class="rounded-md px-2 text-2xl leading-none text-muted hover:text-ink">&times;</button>
+        </div>
 
-      <% if notice %><p class="mb-3 text-green-700 text-sm"><%= notice %></p><% end %>
-      <% if alert %><p class="mb-3 text-red-600 text-sm"><%= alert %></p><% end %>
+        <% if notice %><p role="status" class="mt-3 rounded-lg bg-brand-soft px-3 py-2 text-sm text-brand-dark"><%= notice %></p><% end %>
+        <% if alert %><p role="alert" class="mt-3 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700"><%= alert %></p><% end %>
 
-      <%= form_with url: document_shares_path(@document), class: "flex gap-2 mb-4" do %>
-        <%= email_field_tag :email, nil, placeholder: "user@example.com", required: true,
-              class: "flex-1 border rounded px-3 py-2" %>
-        <%= select_tag :permission, options_for_select([["Can edit", "edit"], ["Can view", "view"]]),
-              class: "border rounded px-2" %>
-        <%= submit_tag "Share", class: "px-4 py-2 bg-blue-600 text-white rounded" %>
-      <% end %>
+        <%= form_with url: document_shares_path(@document), class: "mt-4 flex gap-2" do %>
+          <%= email_field_tag :email, nil, placeholder: "Email address", required: true, "aria-label": "Email address",
+                class: "min-w-0 flex-1 rounded-lg border border-line px-3 py-2 text-sm focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/20" %>
+          <%= select_tag :permission, options_for_select([["Can edit", "edit"], ["Can view", "view"]]),
+                "aria-label": "Permission",
+                class: "rounded-lg border border-line bg-paper px-2 text-sm focus:border-brand focus:outline-none" %>
+          <%= submit_tag "Share", class: "rounded-lg bg-brand px-4 py-2 text-sm font-medium text-white hover:bg-brand-dark" %>
+        <% end %>
 
-      <ul class="divide-y text-sm">
-        <% @document.document_shares.includes(:user).each do |share| %>
-          <li class="py-2 flex justify-between items-center">
-            <span><%= share.user.name %> (<%= share.user.email %>) &middot; <%= share.permission %></span>
-            <%= button_to "Remove", document_share_path(@document, share), method: :delete,
-                  class: "text-red-600 underline" %>
+        <h3 class="mt-6 text-sm font-semibold">People with access</h3>
+        <ul class="mt-2 divide-y divide-line">
+          <li class="flex items-center gap-3 py-2.5 text-sm">
+            <%= avatar(@document.owner) %>
+            <span class="flex-1"><%= @document.owner.name %> <span class="text-muted">(you)</span></span>
+            <%= role_badge(:owner) %>
           </li>
-        <% end %>
-        <% if @document.document_shares.empty? %>
-          <li class="py-2 text-gray-500">Not shared with anyone yet.</li>
-        <% end %>
-      </ul>
+          <% @document.document_shares.includes(:user).each do |share| %>
+            <li class="flex items-center gap-3 py-2.5 text-sm">
+              <%= avatar(share.user) %>
+              <span class="flex-1">
+                <%= share.user.name %>
+                <span class="block text-xs text-muted"><%= share.user.email %></span>
+              </span>
+              <%= role_badge(share.permission) %>
+              <%= button_to "Remove", document_share_path(@document, share), method: :delete,
+                    class: "text-sm text-red-600 hover:underline underline-offset-2" %>
+            </li>
+          <% end %>
+        </ul>
+      </div>
     </dialog>
 
-    <%# Reopen the popup after sharing or removing someone %>
     <% if notice || alert %>
       <script>document.getElementById("share-dialog").showModal()</script>
     <% end %>

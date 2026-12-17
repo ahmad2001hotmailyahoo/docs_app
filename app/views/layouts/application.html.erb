@@ -1,28 +1,48 @@
 <!DOCTYPE html>
-<html>
+<html lang="en">
   <head>
-    <title><%= content_for(:title) || "Docs App" %></title>
+    <title><%= content_for(:title) || "DocsApp" %></title>
     <meta name="viewport" content="width=device-width,initial-scale=1">
-    <meta name="apple-mobile-web-app-capable" content="yes">
-    <meta name="mobile-web-app-capable" content="yes">
     <%= csrf_meta_tags %>
     <%= csp_meta_tag %>
-
-    <%= yield :head %>
-
-    <%# Enable PWA manifest for installable apps (make sure to enable in config/routes.rb too!) %>
-    <%#= tag.link rel: "manifest", href: pwa_manifest_path(format: :json) %>
-
-    <link rel="icon" href="/icon.png" type="image/png">
-    <link rel="icon" href="/icon.svg" type="image/svg+xml">
-    <link rel="apple-touch-icon" href="/icon.png">
-
-    <%# Includes all stylesheet files in app/assets/stylesheets %>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Public+Sans:wght@400;500;600;700&family=Source+Serif+4:ital,wght@0,400;0,600;1,400&display=swap" rel="stylesheet">
     <%= stylesheet_link_tag :app, "data-turbo-track": "reload" %>
     <%= javascript_include_tag "application", "data-turbo-track": "reload", type: "module" %>
   </head>
 
-  <body>
-    <%= yield %>
+  <body class="min-h-screen bg-canvas font-sans text-ink antialiased">
+    <% if current_user %>
+      <header class="border-b border-line bg-paper">
+        <div class="mx-auto flex h-14 max-w-5xl items-center justify-between px-5">
+          <%= link_to root_path, class: "flex items-center gap-2 font-semibold" do %>
+            <span class="grid h-7 w-7 place-items-center rounded-md bg-brand font-serif text-base text-white">D</span>
+            DocsApp
+          <% end %>
+          <div class="flex items-center gap-3 text-sm">
+            <%= avatar(current_user) %>
+            <span class="hidden sm:inline"><%= current_user.name %></span>
+            <%= button_to "Sign out", session_path, method: :delete,
+                  class: "text-muted hover:text-ink hover:underline underline-offset-2" %>
+          </div>
+        </div>
+      </header>
+    <% end %>
+
+    <% unless @hide_flash %>
+      <% if notice || alert %>
+        <div class="mx-auto max-w-5xl px-5 pt-4">
+          <% if notice %>
+            <p role="status" class="rounded-lg border border-brand/20 bg-brand-soft px-4 py-2.5 text-sm text-brand-dark"><%= notice %></p>
+          <% end %>
+          <% if alert %>
+            <p role="alert" class="rounded-lg border border-red-200 bg-red-50 px-4 py-2.5 text-sm text-red-700"><%= alert %></p>
+          <% end %>
+        </div>
+      <% end %>
+    <% end %>
+
+    <main><%= yield %></main>
   </body>
 </html>
