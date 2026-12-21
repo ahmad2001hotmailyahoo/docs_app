@@ -30,7 +30,7 @@ gem "solid_cache"
 gem "solid_queue"
 gem "solid_cable"
 
-gem "json", "~> 2.9"
+gem "json", "~> 3.3"
 
 # Reduces boot times through caching; required in config/boot.rb
 gem "bootsnap", require: false
